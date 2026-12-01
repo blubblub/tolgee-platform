@@ -1,62 +1,47 @@
 package io.tolgee.ee.selfHostedLimitsAndReporting
 
 import io.tolgee.AbstractSpringTest
-import io.tolgee.constants.Message
 import io.tolgee.development.testDataBuilder.data.BaseTestData
-import io.tolgee.ee.component.limitsAndReporting.SelfHostedLimitsProvider
-import io.tolgee.exceptions.BadRequestException
 import io.tolgee.model.UserAccount
 import io.tolgee.testing.assert
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.test.context.SpringBootTest
 
 @SpringBootTest()
 class FreePlanSeatLimitTest : AbstractSpringTest() {
   @Test
-  fun `cannot create user over the default seat limit`() {
-    val limit = SelfHostedLimitsProvider.DEFAULT_SEATS.toInt()
-    createNUsers(limit - 1)
+  fun `has no seat limit without a subscription`() {
+    createNUsers(UPSTREAM_LIMIT + 10)
 
-    // the last seat is fine
     userAccountService.createUser(
       UserAccount(
-        username = "lastSeatUser",
+        username = "oneMoreUser",
         password = "password",
       ),
     )
 
-    val exception =
-      assertThrows<BadRequestException> {
-        userAccountService.createUser(
-          UserAccount(
-            username = "overLimitUser",
-            password = "password",
-          ),
-        )
-      }
-
-    exception.tolgeeMessage.assert.isEqualTo(Message.FREE_SELF_HOSTED_SEAT_LIMIT_EXCEEDED)
+    getEnabledUsersCount().assert.isEqualTo(UPSTREAM_LIMIT + 11L)
   }
 
   @Test
   fun `can disable users when over plan`() {
-    val users = createNUsers(OVER_LIMIT)
-    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT.toLong())
+    val users = createNUsers(20)
+    getEnabledUsersCount().assert.isEqualTo(20L)
     userAccountService.disable(users[10].id)
-    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT - 1L)
+    getEnabledUsersCount().assert.isEqualTo(19L)
   }
 
   @Test
   fun `can delete users when over plan`() {
-    val users = createNUsers(OVER_LIMIT)
-    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT.toLong())
+    val users = createNUsers(20)
+    getEnabledUsersCount().assert.isEqualTo(20L)
     userAccountService.delete(users[10].id)
-    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT - 1L)
+    getEnabledUsersCount().assert.isEqualTo(19L)
   }
 
   companion object {
-    private val OVER_LIMIT = SelfHostedLimitsProvider.DEFAULT_SEATS.toInt() + 10
+    // the seat count upstream Tolgee allows without a subscription
+    private const val UPSTREAM_LIMIT = 10
   }
 
   private fun createNUsers(totalUserCount: Int): List<UserAccount> {

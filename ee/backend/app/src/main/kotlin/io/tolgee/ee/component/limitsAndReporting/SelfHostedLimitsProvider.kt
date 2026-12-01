@@ -28,10 +28,10 @@ class SelfHostedLimitsProvider(
 
   companion object {
     /**
-     * Modified by Blub Blub: upstream Tolgee ships 10 seats here. This fork raises the
-     * no-subscription default to 100.
+     * Modified by Blub Blub: upstream Tolgee ships 10 seats here. This fork has no seat limit
+     * when there is no subscription (-1 = unlimited, as for keys).
      */
-    const val DEFAULT_SEATS = 100L
+    const val DEFAULT_SEATS = -1L
 
     private val DEFAULT_LIMITS =
       UsageLimits(
