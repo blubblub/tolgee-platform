@@ -3,6 +3,7 @@ package io.tolgee.ee.selfHostedLimitsAndReporting
 import io.tolgee.AbstractSpringTest
 import io.tolgee.constants.Message
 import io.tolgee.development.testDataBuilder.data.BaseTestData
+import io.tolgee.ee.component.limitsAndReporting.SelfHostedLimitsProvider
 import io.tolgee.exceptions.BadRequestException
 import io.tolgee.model.UserAccount
 import io.tolgee.testing.assert
@@ -13,13 +14,14 @@ import org.springframework.boot.test.context.SpringBootTest
 @SpringBootTest()
 class FreePlanSeatLimitTest : AbstractSpringTest() {
   @Test
-  fun `cannot create 11th user`() {
-    createNUsers(9)
+  fun `cannot create user over the default seat limit`() {
+    val limit = SelfHostedLimitsProvider.DEFAULT_SEATS.toInt()
+    createNUsers(limit - 1)
 
-    // 10th user is fine
+    // the last seat is fine
     userAccountService.createUser(
       UserAccount(
-        username = "user10",
+        username = "lastSeatUser",
         password = "password",
       ),
     )
@@ -28,7 +30,7 @@ class FreePlanSeatLimitTest : AbstractSpringTest() {
       assertThrows<BadRequestException> {
         userAccountService.createUser(
           UserAccount(
-            username = "user11",
+            username = "overLimitUser",
             password = "password",
           ),
         )
@@ -39,18 +41,22 @@ class FreePlanSeatLimitTest : AbstractSpringTest() {
 
   @Test
   fun `can disable users when over plan`() {
-    val users = createNUsers(20)
-    getEnabledUsersCount().assert.isEqualTo(20L)
+    val users = createNUsers(OVER_LIMIT)
+    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT.toLong())
     userAccountService.disable(users[10].id)
-    getEnabledUsersCount().assert.isEqualTo(19L)
+    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT - 1L)
   }
 
   @Test
   fun `can delete users when over plan`() {
-    val users = createNUsers(20)
-    getEnabledUsersCount().assert.isEqualTo(20L)
+    val users = createNUsers(OVER_LIMIT)
+    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT.toLong())
     userAccountService.delete(users[10].id)
-    getEnabledUsersCount().assert.isEqualTo(19L)
+    getEnabledUsersCount().assert.isEqualTo(OVER_LIMIT - 1L)
+  }
+
+  companion object {
+    private val OVER_LIMIT = SelfHostedLimitsProvider.DEFAULT_SEATS.toInt() + 10
   }
 
   private fun createNUsers(totalUserCount: Int): List<UserAccount> {

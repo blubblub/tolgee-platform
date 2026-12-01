@@ -27,10 +27,16 @@ class SelfHostedLimitsProvider(
   }
 
   companion object {
+    /**
+     * Modified by Blub Blub: upstream Tolgee ships 10 seats here. This fork raises the
+     * no-subscription default to 100.
+     */
+    const val DEFAULT_SEATS = 100L
+
     private val DEFAULT_LIMITS =
       UsageLimits(
         keys = UsageLimits.Limit(included = -1, limit = -1),
-        seats = UsageLimits.Limit(included = 10, limit = 10),
+        seats = UsageLimits.Limit(included = DEFAULT_SEATS, limit = DEFAULT_SEATS),
         strings = UsageLimits.Limit(included = -1, limit = -1),
         mtCreditsInCents = UsageLimits.Limit(included = -1, limit = -1),
         isPayAsYouGo = false,
